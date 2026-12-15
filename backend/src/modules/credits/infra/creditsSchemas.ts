@@ -18,7 +18,7 @@ export const grantCreditsSchema = z
   })
   .strict();
 
-/** E-06 (D90): paginação do extrato pela query string. */
+/** E-06 (D90) + R4: paginação de extrato e compras pela query string. */
 export const statementQuerySchema = z
   .object({
     limit: z.coerce
@@ -28,5 +28,30 @@ export const statementQuerySchema = z
       .max(MAX_STATEMENT_LIMIT, `O limite deve ser de no máximo ${MAX_STATEMENT_LIMIT}.`)
       .default(DEFAULT_STATEMENT_LIMIT),
     before: z.string().uuid('O cursor "before" é inválido.').optional(),
+  })
+  .strict();
+
+/** R4 (REQ 05, Apêndice A): validação estrutural da criação de compra; regras semânticas ficam em BillingDetails. */
+export const createPurchaseSchema = z
+  .object({
+    packageId: z
+      .string({ required_error: 'Selecione um pacote de créditos.', invalid_type_error: 'O pacote deve ser um texto.' })
+      .trim()
+      .min(1, 'Selecione um pacote de créditos.'),
+    billing: z
+      .object({
+        fullName: z.unknown(),
+        email: z.unknown(),
+        phone: z.unknown(),
+        cpf: z.unknown(),
+        zipCode: z.unknown(),
+        street: z.unknown(),
+        number: z.unknown(),
+        complement: z.unknown().optional(),
+        neighborhood: z.unknown(),
+        city: z.unknown(),
+        state: z.unknown(),
+      })
+      .strict(),
   })
   .strict();

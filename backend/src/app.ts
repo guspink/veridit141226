@@ -69,13 +69,25 @@ import { GenerateRecordZipUseCase } from './modules/reports/usecases/GenerateRec
 // Credits Module Dependencies
 import { CAPTURE_COST } from './modules/credits/domain/LedgerEntry';
 import { PostgresWalletRepository } from './modules/credits/infra/PostgresWalletRepository';
+import { PostgresCreditPackageCatalog } from './modules/credits/infra/PostgresCreditPackageCatalog';
+import { PostgresPurchaseRepository } from './modules/credits/infra/PostgresPurchaseRepository';
+import { BrCodePixPayloadBuilder } from './modules/credits/infra/BrCodePixPayloadBuilder';
+import { StaticPixGateway } from './modules/credits/infra/StaticPixGateway';
 import { CreditsWalletAdapter } from './modules/records/infra/CreditsWalletAdapter';
 import { IdentityMemberDirectory } from './modules/credits/infra/IdentityMemberDirectory';
+import { IdentityCreditGrantNotifier } from './modules/credits/infra/IdentityCreditGrantNotifier';
 import { IdentityPaymentConfirmationNotifier } from './modules/credits/infra/IdentityPaymentConfirmationNotifier';
 import { GetBalanceUseCase } from './modules/credits/usecases/GetBalanceUseCase';
 import { ListStatementUseCase } from './modules/credits/usecases/ListStatementUseCase';
 import { GrantCreditsUseCase } from './modules/credits/usecases/GrantCreditsUseCase';
+import { ListCreditPackagesUseCase } from './modules/credits/usecases/ListCreditPackagesUseCase';
+import { CreatePurchaseUseCase } from './modules/credits/usecases/CreatePurchaseUseCase';
+import { GetPurchaseUseCase } from './modules/credits/usecases/GetPurchaseUseCase';
+import { ConfirmPurchaseUseCase } from './modules/credits/usecases/ConfirmPurchaseUseCase';
+import { CancelPurchaseUseCase } from './modules/credits/usecases/CancelPurchaseUseCase';
+import { ListPurchasesUseCase } from './modules/credits/usecases/ListPurchasesUseCase';
 import { CreditsController } from './modules/credits/infra/CreditsController';
+import { PurchasesController } from './modules/credits/infra/PurchasesController';
 import { createCreditsRoutes } from './modules/credits/infra/creditsRoutes';
 
 /**
@@ -253,8 +265,14 @@ export function createApp() {
   app.use('/api/records', createRecordsRoutes(recordsController, auth));
 
   // ==========================================
-  // Injeção de Dependências — Credits Module (E-06 + REQ 07)
+  // Injeção de Dependências — Credits Module (E-06 + R4 + REQ 07)
   // ==========================================
+  const creditGrantNotifier = new IdentityCreditGrantNotifier(
+    userRepository,
+    organizationRepository,
+    emailQueue,
+    `${env.frontendUrl}/carteira`
+  );
   const paymentConfirmationNotifier = new IdentityPaymentConfirmationNotifier(
     userRepository,
     emailQueue,
@@ -264,9 +282,32 @@ export function createApp() {
     new GetBalanceUseCase(walletRepository),
     // ADR 4: créditos consulta os nomes de usuário só por este adaptador
     new ListStatementUseCase(walletRepository, new IdentityMemberDirectory(userRepository)),
-    new GrantCreditsUseCase(walletRepository, paymentConfirmationNotifier)
+    new GrantCreditsUseCase(walletRepository, creditGrantNotifier)
   );
-  app.use('/api/credits', createCreditsRoutes(creditsController, auth));
+
+  const packageCatalog = new PostgresCreditPackageCatalog(pool);
+  const purchaseRepository = new PostgresPurchaseRepository(pool);
+  const paymentGateway = new StaticPixGateway(new BrCodePixPayloadBuilder(), {
+    pixKey: env.pix.receiverKey,
+    merchantName: env.pix.receiverName,
+    merchantCity: env.pix.receiverCity,
+  });
+  const purchasesController = new PurchasesController(
+    new ListCreditPackagesUseCase(packageCatalog),
+    new CreatePurchaseUseCase(
+      packageCatalog,
+      purchaseRepository,
+      walletRepository,
+      paymentGateway,
+      env.pix.purchaseExpirationMinutes
+    ),
+    new GetPurchaseUseCase(purchaseRepository, paymentGateway),
+    new ConfirmPurchaseUseCase(purchaseRepository, walletRepository, paymentConfirmationNotifier),
+    new CancelPurchaseUseCase(purchaseRepository),
+    new ListPurchasesUseCase(purchaseRepository),
+    env.creditsManualGrantEnabled
+  );
+  app.use('/api/credits', createCreditsRoutes(creditsController, auth, purchasesController, env.creditsManualGrantEnabled));
 
   // C-03: erros que escapam das rotas (ex.: JSON malformado) não devolvem a página de erro
   // padrão do Express, que mostra a pilha de chamadas

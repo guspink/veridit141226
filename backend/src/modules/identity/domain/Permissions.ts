@@ -14,15 +14,15 @@ export type Operation =
   | 'records:share'
   | 'credits:read'
   | 'credits:statement'
-  | 'credits:grant';
+  | 'credits:grant'
+  | 'credits:purchase';
 
 /**
  * Matriz de permissões do plano da sprint (E-04). A única fonte da regra: o middleware
  * `authorize` e o `OrganizationAccess` (membros) consultam esta tabela.
  * - Criar e capturar são a linha "Capturar" da matriz.
  * - Anotações (título e referência, C-13) seguem a captura: o perfil de consulta só lê (D77).
- * - Saldo: todos os membros veem; extrato: só o administrador, porque mostra os registros e os autores
- *   de cada captura, que nem todos podem ver (E-05). D85.
+ * - Saldo: todos os membros veem; extrato, concessão e compra: só o administrador (D85, P2).
  */
 export const PERMISSIONS: Readonly<Record<Operation, readonly OrganizationRole[]>> = {
   'members:manage': ['ADMIN'],
@@ -36,6 +36,7 @@ export const PERMISSIONS: Readonly<Record<Operation, readonly OrganizationRole[]
   'credits:read': ['ADMIN', 'RECORDER', 'VIEWER'],
   'credits:statement': ['ADMIN'],
   'credits:grant': ['ADMIN'],
+  'credits:purchase': ['ADMIN'],
 };
 
 /** O papel permite a operação? Papel nulo (a pessoa não é membro) nunca permite. */

@@ -8,7 +8,7 @@ import {
 /**
  * REQ 07 (C05, ADR 8, SOLID — D):
  * Adaptador que consulta o destinatário no módulo de identidade e enfileira
- * o e-mail de confirmação de pagamento na caixa de saída assíncrona (C05).
+ * o e-mail de confirmação de pagamento da compra na caixa de saída assíncrona (C05).
  */
 export class IdentityPaymentConfirmationNotifier implements IPaymentConfirmationNotifier {
   constructor(
@@ -26,9 +26,12 @@ export class IdentityPaymentConfirmationNotifier implements IPaymentConfirmation
       template: 'paymentConfirmed',
       data: {
         name: user.name,
+        purchaseNumber: data.purchaseNumber,
+        packageName: data.packageName,
         amountCredits: data.amountCredits,
+        totalCents: data.totalCents,
         newBalance: data.newBalance,
-        paymentReference: data.paymentReference,
+        confirmationMethod: data.confirmationMethod,
         confirmedAt: data.confirmedAt.toISOString(),
         walletUrl: this.walletUrl,
       },

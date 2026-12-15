@@ -5,6 +5,8 @@ import { PostgresEmailOutbox } from './modules/identity/infra/email/PostgresEmai
 import { EmailOutboxWorker } from './modules/identity/infra/email/EmailOutboxWorker';
 import { createEmailSender } from './modules/identity/infra/email/createEmailSender';
 import { PostgresIdentityDataRetention } from './modules/identity/infra/PostgresIdentityDataRetention';
+import { PostgresPurchaseRepository } from './modules/credits/infra/PostgresPurchaseRepository';
+import { ExpirePurchasesUseCase } from './modules/credits/usecases/ExpirePurchasesUseCase';
 
 const app = createApp();
 
@@ -13,14 +15,21 @@ const emailWorker = new EmailOutboxWorker(new PostgresEmailOutbox(pool), createE
   intervalMs: env.mail.workerIntervalMs,
 });
 
-// LGPD (D56): apaga os dados pessoais antigos ao iniciar e depois a cada hora
+// LGPD (D56) + R4 (P5): apaga os dados pessoais antigos e expira compras pendentes ao iniciar e a cada hora
 const RETENTION_INTERVAL_MS = 60 * 60_000;
 const dataRetention = new PostgresIdentityDataRetention(pool);
+const expirePurchases = new ExpirePurchasesUseCase(new PostgresPurchaseRepository(pool));
 async function purgeOldData(): Promise<void> {
   try {
-    const removed = await dataRetention.purge(env.dataRetentionDays);
+    const [removed, purchases] = await Promise.all([
+      dataRetention.purge(env.dataRetentionDays),
+      expirePurchases.execute(env.dataRetentionDays),
+    ]);
     const total = Object.values(removed).reduce((sum, count) => sum + count, 0);
     if (total > 0) console.log(`Retenção de dados (${env.dataRetentionDays} dias): removidos ${JSON.stringify(removed)}`);
+    if (purchases.expiredCount > 0 || purchases.redactedCount > 0) {
+      console.log(`Compras de créditos: ${purchases.expiredCount} expirada(s), ${purchases.redactedCount} redigida(s).`);
+    }
   } catch (err: any) {
     console.error('Erro na limpeza dos dados antigos:', err?.message ?? err);
   }

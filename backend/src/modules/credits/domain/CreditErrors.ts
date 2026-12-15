@@ -35,3 +35,46 @@ export class CreditValidationError extends Error {
     this.name = 'CreditValidationError';
   }
 }
+
+/** R4 (REQ 05): pacote de créditos inexistente ou inativo. */
+export class PackageNotFoundError extends Error {
+  constructor() {
+    super('Pacote de créditos não encontrado ou indisponível.');
+    this.name = 'PackageNotFoundError';
+  }
+}
+
+/** R4 (REQ 05/06): compra não encontrada ou de outra organização (padrão D02: 404). */
+export class PurchaseNotFoundError extends Error {
+  constructor() {
+    super('Compra de créditos não encontrada.');
+    this.name = 'PurchaseNotFoundError';
+  }
+}
+
+/** R4 (Apêndice A): dados de faturamento inválidos. */
+export class BillingValidationError extends Error {
+  constructor(
+    message: string,
+    public readonly fields: Record<string, string> = {}
+  ) {
+    super(message);
+    this.name = 'BillingValidationError';
+  }
+}
+
+/** R4 (REQ 06): tentativa de confirmar ou cancelar compra que não está mais pendente. */
+export class PurchaseNotPendingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PurchaseNotPendingError';
+  }
+}
+
+/** D89: operação ultrapassaria o teto máximo do saldo da carteira. */
+export class BalanceCeilingError extends Error {
+  constructor(currentBalance: number, maxBalance: number) {
+    super(`A carteira tem ${currentBalance} créditos e não pode passar de ${maxBalance}.`);
+    this.name = 'BalanceCeilingError';
+  }
+}

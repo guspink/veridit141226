@@ -9,6 +9,8 @@ export const ROUTES = {
   recordDetails: (recordId: string) => `/registros/${recordId}`,
   organization: '/organizacao',
   wallet: '/carteira',
+  buyCredits: '/creditos/comprar',
+  purchaseDetails: (purchaseId: string) => `/creditos/compras/${purchaseId}`,
 } as const;
 
 /**

@@ -137,6 +137,24 @@ function resolveFrontendUrl(): string {
   return url.toString().replace(/\/+$/, '');
 }
 
+/** Booleano explícito de uma variável de ambiente ("true" ou "false"), ou o padrão. */
+function resolveBoolean(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  throw new Error(`${name} deve ser "true" ou "false" (valor atual: "${raw}").`);
+}
+
+/** Texto limitado ao padrão ASCII do BR Code (PIX estático). */
+function resolvePixText(name: string, fallback: string, maxLength: number): string {
+  const raw = process.env[name]?.trim() || fallback;
+  if (raw.length > maxLength) {
+    throw new Error(`${name} deve ter no máximo ${maxLength} caracteres (atual: ${raw.length}).`);
+  }
+  return raw;
+}
+
 export const env = {
   port: parseInt(process.env.PORT || '8000', 10),
   nodeEnv,
@@ -148,8 +166,17 @@ export const env = {
   /** REQ 02 (S4): validade do link de redefinição de senha, em minutos */
   passwordResetTtlMinutes: positiveInt('PASSWORD_RESET_TTL_MINUTES', 30, 24 * 60),
   trustProxy: resolveTrustProxy(),
-  /** LGPD (D56): por quantos dias guardar links de redefinição, IPs e e-mails já enviados */
+  /** LGPD (D56): por quantos dias guardar links de redefinição, IPs, e-mails e faturamento de compras canceladas/expiradas */
   dataRetentionDays: positiveInt('DATA_RETENTION_DAYS', 30, 3650),
+  /** R4 (P3): concessão manual ligada em development por padrão e desligada em produção */
+  creditsManualGrantEnabled: resolveBoolean('CREDITS_MANUAL_GRANT_ENABLED', nodeEnv === 'development'),
+  /** R4 (P4): configuração do PIX estático (BR Code) da plataforma */
+  pix: {
+    receiverKey: resolvePixText('PIX_RECEIVER_KEY', 'gabrielmarcosgmms@outlook.com', 77),
+    receiverName: resolvePixText('PIX_RECEIVER_NAME', 'VERIDIT', 25),
+    receiverCity: resolvePixText('PIX_RECEIVER_CITY', 'SALVADOR', 15),
+    purchaseExpirationMinutes: positiveInt('PURCHASE_EXPIRATION_MINUTES', 30, 24 * 60),
+  },
   db: {
     host: process.env.POSTGRES_HOST || 'localhost',
     port: parseInt(process.env.POSTGRES_PORT || '5432', 10),

@@ -1,5 +1,5 @@
 /**
- * E-09 (F4): papéis da organização e o que cada um pode fazer, para mostrar ou esconder ações na tela.
+ * E-09 (F4) + R4: papéis da organização e o que cada um pode fazer, para mostrar ou esconder ações na tela.
  * Espelha a matriz do backend (`backend/src/modules/identity/domain/Permissions.ts`, D75).
  * É só para a interface: quem decide é o backend, que recusa com 403 o que o papel não permite.
  * Se a matriz do backend mudar, atualize esta também.
@@ -16,7 +16,8 @@ export type Operation =
   | 'records:share'
   | 'credits:read'
   | 'credits:statement'
-  | 'credits:grant';
+  | 'credits:grant'
+  | 'credits:purchase';
 
 export const PERMISSIONS: Readonly<Record<Operation, readonly OrganizationRole[]>> = {
   'members:manage': ['ADMIN'],
@@ -29,6 +30,7 @@ export const PERMISSIONS: Readonly<Record<Operation, readonly OrganizationRole[]
   'credits:read': ['ADMIN', 'RECORDER', 'VIEWER'],
   'credits:statement': ['ADMIN'],
   'credits:grant': ['ADMIN'],
+  'credits:purchase': ['ADMIN'],
 };
 
 /** O papel permite a operação? Papel nulo (a pessoa não é mais membro, D72) nunca permite. */

@@ -43,4 +43,22 @@ describe('config/env (recuperação de senha)', () => {
     expect((await loadEnv({ TRUST_PROXY: '1' })).trustProxy).toBe(1);
     await expect(loadEnv({ TRUST_PROXY: 'true' })).rejects.toThrow('TRUST_PROXY deve ser o número de proxies');
   });
+
+  it('CREDITS_MANUAL_GRANT_ENABLED: desligado em produção por padrão e aceita true/false', async () => {
+    expect((await loadEnv({})).creditsManualGrantEnabled).toBe(false);
+    expect((await loadEnv({ CREDITS_MANUAL_GRANT_ENABLED: 'true' })).creditsManualGrantEnabled).toBe(true);
+    await expect(loadEnv({ CREDITS_MANUAL_GRANT_ENABLED: 'talvez' })).rejects.toThrow('deve ser "true" ou "false"');
+  });
+
+  it('PIX: valida limites de nome (25) e cidade (15) e validade da compra', async () => {
+    const cfg = await loadEnv({});
+    expect(cfg.pix).toEqual({
+      receiverKey: 'gabrielmarcosgmms@outlook.com',
+      receiverName: 'VERIDIT',
+      receiverCity: 'SALVADOR',
+      purchaseExpirationMinutes: 30,
+    });
+    await expect(loadEnv({ PIX_RECEIVER_NAME: 'X'.repeat(26) })).rejects.toThrow('no máximo 25');
+    await expect(loadEnv({ PIX_RECEIVER_CITY: 'X'.repeat(16) })).rejects.toThrow('no máximo 15');
+  });
 });

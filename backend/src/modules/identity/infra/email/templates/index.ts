@@ -1,5 +1,6 @@
 import { EmailMessage, EmailTemplateData, EmailTemplateName, RenderedEmail } from '../../../domain/EmailMessage';
 import { EmailTemplate } from './EmailTemplate';
+import { creditsGrantedTemplate } from './creditsGranted';
 import { passwordChangedTemplate } from './passwordChanged';
 import { passwordResetTemplate } from './passwordReset';
 import { paymentConfirmedTemplate } from './paymentConfirmed';
@@ -12,6 +13,7 @@ import { recordingConfirmedTemplate } from './recordingConfirmed';
 const templates: { [K in EmailTemplateName]: EmailTemplate<EmailTemplateData[K]> } = {
   passwordReset: passwordResetTemplate,
   passwordChanged: passwordChangedTemplate,
+  creditsGranted: creditsGrantedTemplate,
   paymentConfirmed: paymentConfirmedTemplate,
   recordingConfirmed: recordingConfirmedTemplate,
 };

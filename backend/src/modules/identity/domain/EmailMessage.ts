@@ -19,12 +19,27 @@ export interface EmailTemplateData {
     /** Data e hora da alteração, em ISO 8601 */
     changedAt: string;
   };
-  /** REQ 07 (C05, ADR 8): confirmação de pagamento / entrada de créditos na carteira */
-  paymentConfirmed: {
+  /** EM-02: concessão manual de créditos pelo administrador na carteira */
+  creditsGranted: {
     name: string;
+    organizationName: string;
     amountCredits: number;
     newBalance: number;
-    paymentReference: string;
+    note: string;
+    /** Data e hora da concessão, em ISO 8601 */
+    grantedAt: string;
+    /** Link para a tela de carteira no Portal Web (ADR 8: sem anexos nem links públicos) */
+    walletUrl: string;
+  };
+  /** REQ 07 (C05, ADR 8, P6): confirmação de pagamento da compra de créditos */
+  paymentConfirmed: {
+    name: string;
+    purchaseNumber: string;
+    packageName: string;
+    amountCredits: number;
+    totalCents: number;
+    newBalance: number;
+    confirmationMethod: 'SELF_DECLARED';
     /** Data e hora da confirmação, em ISO 8601 */
     confirmedAt: string;
     /** Link para a tela de carteira no Portal Web (ADR 8: sem anexos nem links públicos) */

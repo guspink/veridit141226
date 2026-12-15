@@ -10,6 +10,8 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { OrganizationPage } from './pages/OrganizationPage';
 import { WalletPage } from './pages/WalletPage';
+import { BuyCreditsPage } from './pages/BuyCreditsPage';
+import { PurchasePaymentPage } from './pages/PurchasePaymentPage';
 import { ROUTES, type LoginLocationState } from './routes';
 
 /**
@@ -122,6 +124,14 @@ const AppContent: React.FC = () => {
           <Route
             path={ROUTES.wallet}
             element={<RequireAuth><AuthenticatedLayout><WalletPage /></AuthenticatedLayout></RequireAuth>}
+          />
+          <Route
+            path={ROUTES.buyCredits}
+            element={<RequireAuth><AuthenticatedLayout><BuyCreditsPage /></AuthenticatedLayout></RequireAuth>}
+          />
+          <Route
+            path="/creditos/compras/:purchaseId"
+            element={<RequireAuth><AuthenticatedLayout><PurchasePaymentPage /></AuthenticatedLayout></RequireAuth>}
           />
           <Route
             path="*"

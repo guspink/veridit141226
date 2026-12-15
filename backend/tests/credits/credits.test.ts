@@ -9,7 +9,7 @@ import { CreditsController } from '../../src/modules/credits/infra/CreditsContro
 import { grantCreditsSchema } from '../../src/modules/credits/infra/creditsSchemas';
 
 const entry = (id: string, authorId: string): LedgerEntry => ({
-  id, type: 'GRANT', amount: 10, recordId: null, reservationId: null, authorId, note: 'Teste', createdAt: new Date(),
+  id, type: 'GRANT', amount: 10, recordId: null, purchaseId: null, reservationId: null, authorId, note: 'Teste', createdAt: new Date(),
 });
 
 function fakeRepo(overrides: Partial<IWalletRepository> = {}): IWalletRepository {

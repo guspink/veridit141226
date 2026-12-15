@@ -1,18 +1,21 @@
 /**
- * E-06 (C09, D64): um lançamento do extrato da carteira. Imutável no banco.
- * - GRANT: concessão (amount > 0)
+ * E-06 (C09, D64) + R4: um lançamento do extrato da carteira. Imutável no banco.
+ * - GRANT: concessão manual (amount > 0)
+ * - PURCHASE: compra de créditos confirmada (amount > 0)
  * - RESERVE: reserva ao iniciar uma captura (amount < 0)
  * - CONFIRM: captura concluída; a reserva vira consumo (amount = 0)
  * - REFUND: captura falhou; devolve exatamente o reservado (amount > 0)
  */
-export type LedgerEntryType = 'GRANT' | 'RESERVE' | 'CONFIRM' | 'REFUND';
+export type LedgerEntryType = 'GRANT' | 'PURCHASE' | 'RESERVE' | 'CONFIRM' | 'REFUND';
 
 export interface LedgerEntry {
   id: string;
   type: LedgerEntryType;
   amount: number;
-  /** Registro da captura. Nulo em GRANT. */
+  /** Registro da captura. Nulo em GRANT e PURCHASE. */
   recordId: string | null;
+  /** Compra que um lançamento PURCHASE credita. Nulo nos outros. */
+  purchaseId: string | null;
   /** Reserva que um CONFIRM ou REFUND conclui. Nulo nos outros. */
   reservationId: string | null;
   authorId: string;
@@ -20,7 +23,7 @@ export interface LedgerEntry {
   createdAt: Date;
 }
 
-/** Q1 da sprint: 1 crédito por captura de tela, até existirem os pacotes (R4). O E-07 usa. */
+/** Q1 da sprint: 1 crédito por captura de tela ou envio de vídeo. */
 export const CAPTURE_COST = 1;
 
 /** D89: teto de uma concessão, contra erro de digitação e abuso (qualquer usuário é ADMIN da pessoal). */

@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { ROUTES } from '../routes';
 import { apiRequest, describeRequestError } from '../services/api';
+import { fetchCreditPackages } from '../services/creditPurchase';
 
-/** Tipos de lançamento da carteira (E-06, C09). */
-type LedgerEntryType = 'GRANT' | 'RESERVE' | 'CONFIRM' | 'REFUND';
+/** Tipos de lançamento da carteira (E-06, C09, R4). */
+type LedgerEntryType = 'GRANT' | 'PURCHASE' | 'RESERVE' | 'CONFIRM' | 'REFUND';
 
 /** Um lançamento do extrato (GET /credits/wallet/entries, D90). */
 interface StatementEntry {
@@ -11,6 +14,7 @@ interface StatementEntry {
   type: LedgerEntryType;
   amount: number;
   recordId: string | null;
+  purchaseId: string | null;
   reservationId: string | null;
   note: string | null;
   createdAt: string;
@@ -20,6 +24,7 @@ interface StatementEntry {
 
 const TYPE_LABELS: Readonly<Record<LedgerEntryType, string>> = {
   GRANT: 'Concessão',
+  PURCHASE: 'Compra (PIX)',
   RESERVE: 'Reserva (captura)',
   CONFIRM: 'Captura confirmada',
   REFUND: 'Estorno',
@@ -68,10 +73,13 @@ const tdStyle: React.CSSProperties = { padding: '1rem 1.25rem' };
  * Saldo para todos os papéis; extrato e concessão só para o administrador (D85, D84).
  */
 export const WalletPage: React.FC = () => {
+  const navigate = useNavigate();
   const { activeOrganization, canDo, balance, refreshBalance } = useAuth();
   const organizationId = activeOrganization?.id;
   const canSeeStatement = canDo('credits:statement');
   const canGrant = canDo('credits:grant');
+  const canPurchase = canDo('credits:purchase');
+  const [manualGrantEnabled, setManualGrantEnabled] = useState(false);
 
   const [entries, setEntries] = useState<StatementEntry[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -119,6 +127,24 @@ export const WalletPage: React.FC = () => {
     refreshBalance();
     if (canSeeStatement) loadEntries();
   }, [organizationId, canSeeStatement, refreshBalance, loadEntries]);
+
+  useEffect(() => {
+    if (!organizationId || !canGrant) {
+      setManualGrantEnabled(false);
+      return;
+    }
+    let cancelled = false;
+    fetchCreditPackages()
+      .then((data) => {
+        if (!cancelled) setManualGrantEnabled(Boolean(data.manualGrantEnabled));
+      })
+      .catch(() => {
+        if (!cancelled) setManualGrantEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [organizationId, canGrant]);
 
   const handleGrant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -178,9 +204,27 @@ export const WalletPage: React.FC = () => {
             Créditos de {organizationLabel}, usados pelas capturas de todos os membros.
           </p>
         </div>
+        {canPurchase && (
+          <button
+            type="button"
+            onClick={() => navigate(ROUTES.buyCredits)}
+            style={{
+              padding: '0.85rem 1.5rem',
+              backgroundColor: '#000000',
+              color: '#ffffff',
+              border: 'none',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Comprar créditos →
+          </button>
+        )}
       </div>
 
-      <div className={canGrant ? 'split split--capture' : undefined}>
+      <div className={canGrant && manualGrantEnabled ? 'split split--capture' : undefined}>
         {/* Saldo (D85: todos os papéis) */}
         <div>
           <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', color: '#6b7280', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
@@ -202,8 +246,8 @@ export const WalletPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Concessão (D84, D89): só o administrador */}
-        {canGrant && (
+        {/* Concessão (D84, D89, P3): só o administrador e quando habilitada no ambiente */}
+        {canGrant && manualGrantEnabled && (
           <div className="aside">
             <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.12em', color: '#6b7280', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
               Administrador
@@ -315,9 +359,21 @@ export const WalletPage: React.FC = () => {
                         {entry.author.name || 'Usuário removido'}
                       </td>
                       <td style={{ ...tdStyle, color: '#4b5563', maxWidth: '320px', overflowWrap: 'anywhere' }}>{entry.note || '—'}</td>
-                      {/* Só o número: o administrador pode não ter acesso ao registro (D80) */}
-                      <td style={{ ...tdStyle, fontFamily: 'monospace', fontSize: '0.75rem', whiteSpace: 'nowrap' }} title={entry.recordId ?? undefined}>
-                        {entry.recordId ? `Nº ${entry.recordId.substring(0, 8)}` : '—'}
+                      {/* Só o número: o administrador pode não ter acesso ao registro (D80); para compras, linka os detalhes */}
+                      <td style={{ ...tdStyle, fontFamily: 'monospace', fontSize: '0.75rem', whiteSpace: 'nowrap' }} title={entry.recordId ?? entry.purchaseId ?? undefined}>
+                        {entry.recordId
+                          ? `Nº ${entry.recordId.substring(0, 8)}`
+                          : entry.purchaseId
+                            ? (
+                              <button
+                                type="button"
+                                onClick={() => navigate(ROUTES.purchaseDetails(entry.purchaseId!))}
+                                style={{ background: 'none', border: 'none', padding: 0, color: '#111827', textDecoration: 'underline', fontFamily: 'monospace', fontSize: '0.75rem' }}
+                              >
+                                COMP-{entry.purchaseId.substring(0, 8).toUpperCase()}
+                              </button>
+                            )
+                            : '—'}
                       </td>
                     </tr>
                   ))}
